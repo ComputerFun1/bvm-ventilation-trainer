@@ -92,7 +92,7 @@ class PulseDetector:
 
     def update(self, t_ms, pressure):
         # 1. Smooth the signal (exponential moving average). This removes
-        #    most ADC noise but still follows a 1-second squeeze easily.
+        #    most sensor noise but still follows a 1-second squeeze easily.
         if self.filtered is None:
             self.filtered = pressure
             self.floor = pressure

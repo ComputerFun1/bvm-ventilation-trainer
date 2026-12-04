@@ -1,8 +1,15 @@
 # config.py — every number an instructor might want to change lives here.
 #
-# BVM Ventilation Trainer for Raspberry Pi Pico (MicroPython)
+# BVM Ventilation Trainer for Raspberry Pi Pico W (MicroPython)
 # TRAINING USE ONLY. This is not a medical device and must never be
 # connected to a real patient. See README.md.
+#
+# Hardware this file is set up for (from the team's parts):
+#   * Raspberry Pi Pico W on a 52Pi "Pico Breadboard Kit" (EP-0140)
+#   * Adafruit BME280 pressure sensor (#2652), I2C
+#   * Adafruit 0.96" 128x64 OLED, SSD1306, STEMMA QT (#326), I2C
+#   * powered by the laptop's USB cable (no battery)
+#   * room air only: no oxygen tank, no reservoir bag
 #
 # Clinical targets below come from the 2025 AHA Guidelines for CPR and ECC
 # (adult and pediatric BLS) and the 2025 AHA/AAP neonatal update.
@@ -11,63 +18,69 @@
 # mask ventilation). They are deliberately conservative and an instructor
 # can change them.
 
-# ---------------------------------------------------------------- pins ----
-# Airway pressure sensor: sits on the patient side of the valve, between the
-# BVM patient valve and the mask / test lung. This is the main sensor.
-AIRWAY_ADC_PIN = 26          # GP26 / ADC0
-
-# Bag pressure sensor: tube into the self-inflating bag. Optional.
-# Set to None if you do not fit it.
-BAG_ADC_PIN = 27             # GP27 / ADC1
-
-# OLED display (SSD1306, 128x64, I2C). Optional: the trainer keeps working
-# and prints to USB serial if no display answers.
+# ------------------------------------------------------------- I2C bus ----
+# The OLED and the BME280 share ONE I2C bus (two wires: SDA and SCL).
 I2C_ID = 0
-I2C_SDA_PIN = 4              # GP4
-I2C_SCL_PIN = 5              # GP5
+I2C_SDA_PIN = 4              # GP4  -> SDA on both boards (blue STEMMA wire)
+I2C_SCL_PIN = 5              # GP5  -> SCL on both boards (yellow STEMMA wire)
 I2C_FREQ = 400000
-OLED_ADDR = 0x3C
+
+# BME280 addresses. Adafruit's board is 0x77; connecting its SDO pin to GND
+# changes it to 0x76. The FIRST one found is the airway sensor. If a second
+# BME280 is fitted (at the other address) it becomes the optional bag sensor.
+AIRWAY_SENSOR_ADDR = 0x77
+BAG_SENSOR_ADDR = 0x76
+
+# Adafruit's 0.96" OLED uses 0x3D or 0x3C (set by a solder jumper on the
+# back). The code tries both, so you do not need to know which.
+OLED_ADDRS = (0x3D, 0x3C)
 OLED_WIDTH = 128
 OLED_HEIGHT = 64
 
-# Mode button (to GND, internal pull-up). Short press = next mode,
-# long press = show session summary, very long press = reset session.
-BUTTON_PIN = 15              # GP15
+# --------------------------------------------- 52Pi breadboard kit parts ----
+# The kit's buttons, LEDs and buzzer are NOT connected to the Pico until you
+# add jumper wires from the kit's BUTTON / LED headers to these GP pins.
+# Set any of them to None if you do not wire it.
+BUTTON_PINS = {
+    "mode": 15,              # K1 -> GP15 : next mode (adult / child / newborn)
+    "summary": 14,           # K2 -> GP14 : show / hide the session summary
+    "reset": 13,             # K3 -> GP13 : start a new session (clears score)
+    "zero": 12,              # K4 -> GP12 : re-zero the sensor to room air
+}
+BUZZER_PIN = 16              # BEEP -> GP16 (the kit's buzzer)
+BUZZER_ACTIVE_HIGH = True    # if it beeps when it should be quiet, set False
+LED_BREATH_PIN = 17          # LED1 -> GP17 : flashes on every breath
+LED_WARNING_PIN = 18         # LED2 -> GP18 : on while a warning is shown
+ONBOARD_LED = "LED"          # Pico W's own LED (needs no wiring): flashes
+                             # on every breath. Use 25 on a plain Pico.
 
-# Optional piezo buzzer for the breath metronome. None = no buzzer.
-BUZZER_PIN = None            # e.g. 16
+METRONOME = True             # short beep when the next breath is due
 
-# ------------------------------------------------------- sensor model ----
-# Default: NXP MPXV5010 (0-10 kPa, analog, 5 V supply).
-#   Vout = Vs * (0.09 * P_kPa + 0.04)     (datasheet transfer function)
-# The sensor runs on 5 V (VBUS) but the Pico ADC must never see more than
-# 3.3 V, so Vout MUST go through a voltage divider.
-# With R_top = 10k and R_bottom = 20k the ratio is 20/30 = 0.667, so the
-# 4.7 V full-scale output becomes ~3.13 V at the ADC pin.
-SENSOR_SUPPLY_V = 5.0
-DIVIDER_RATIO = 20.0 / 30.0   # V_adc = V_sensor * DIVIDER_RATIO
-ADC_REF_V = 3.3
-SENSOR_SENS = 0.09           # fraction of Vs per kPa
-SENSOR_OFFSET = 0.04         # fraction of Vs at 0 kPa
-KPA_TO_CMH2O = 10.1972
+# ---------------------------------------------------------------- sensor ----
+# On start-up (and when K4 is pressed) the trainer averages this many
+# readings of ROOM AIR and calls that zero. Mask off the test lung!
+ZERO_SAMPLES = 100           # ~1 second
 
-# On start-up the trainer averages this many samples with the bag untouched
-# to learn the sensor's real zero (every sensor's offset is a bit different).
-ZERO_SAMPLES = 200
-
-# -------------------------------------------------------------- timing ----
+# ------------------------------------------------------------- timing ----
 SAMPLE_PERIOD_MS = 10        # 100 samples per second
 DISPLAY_PERIOD_MS = 200      # redraw the screen 5x per second
-LOG_TO_SERIAL = True         # CSV lines on USB serial for later analysis
+
+# What to print on the USB cable (the Pico is plugged into the laptop):
+#   "plot" : live pressure numbers. In Thonny open View -> Plotter to see
+#            the breaths drawn as a moving graph.
+#   "log"  : one CSV line per breath (paste into a spreadsheet later).
+#   None   : print nothing.
+SERIAL_MODE = "plot"
+PLOT_EVERY = 5               # in "plot" mode, print every 5th sample (20/s)
 
 # ----------------------------------------------------- breath detection ----
 FILTER_ALPHA = 0.3           # low-pass smoothing (0..1, lower = smoother)
 BREATH_START_CMH2O = 3.0     # rise above the resting level that starts a breath
 BREATH_END_CMH2O = 1.5       # minimum "fallen back" level (see breath_detector)
 MIN_BREATH_MS = 150          # shorter pulses are bumps, not breaths
-DRIFT_ALPHA = 0.001         # how slowly the resting level may creep upward
+DRIFT_ALPHA = 0.001          # how slowly the resting level may creep upward
 
-# Bag-squeeze detection (only if BAG_ADC_PIN is set)
+# Bag-squeeze detection (only used if a second BME280 is found)
 BAG_SQUEEZE_CMH2O = 4.0
 SEAL_WINDOW_MS = 600         # a squeeze with no airway breath within this
                              # window is reported as a mask leak

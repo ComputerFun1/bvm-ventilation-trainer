@@ -1,5 +1,9 @@
 # display.py — a small SSD1306 OLED driver plus the trainer's screen layout.
 #
+# Made for the Adafruit 0.96" 128x64 OLED (#326), which uses the SSD1306
+# chip and speaks I2C out of the box (STEMMA QT version, auto-reset, so its
+# RST pin can be left unconnected).
+#
 # The driver was written for this project from the SSD1306 datasheet's
 # power-on sequence; it uses MicroPython's built-in `framebuf` for drawing.
 # (MicroPython also publishes an ssd1306.py driver under the MIT licence in
@@ -92,7 +96,9 @@ class SSD1306:
 #  |[#########---------------]      |  row 54 : time until next breath
 #  +--------------------------------+
 
-def draw_live(d, mode, coach, now_ms, sensor_fault=False):
+def draw_live(d, mode, coach, now_ms, fault=None):
+    """fault: None, or a short text such as "SENSOR?" to show instead of
+    the coaching message."""
     d.fill(0)
     d.text(mode["name"], 0, 0)
     d.text("goal%3d/m" % mode["rate_target"], 56, 0)
@@ -108,8 +114,8 @@ def draw_live(d, mode, coach, now_ms, sensor_fault=False):
         d.text("PEEP%3d" % round(p.floor_before), 72, 22)
         d.text("Ti %.1fs" % p.duration_s, 72, 32)
 
-    msg = "SENSOR?" if sensor_fault else coach.message
-    if sensor_fault or coach.is_warning():
+    msg = fault if fault else coach.message
+    if fault or coach.is_warning():
         d.fill_rect(0, 42, 128, 10, 1)      # white bar = pay attention
         d.text(msg, (128 - 8 * len(msg)) // 2, 43, 0)
     else:
