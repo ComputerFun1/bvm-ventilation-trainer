@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BVM Ventilation Trainer</title>
+  <meta name="description" content="A Raspberry Pi Pico trainer that coaches bag-valve-mask ventilation in real time. ENGR 1050 final project.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="index.html">BVM <span>Ventilation Trainer</span></a>
+    <nav class="nav">
+      <a class="active" href="index.html">Overview</a>
+      <a href="components.html">Components</a>
+      <a href="demo.html">Final demo</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow">ENGR 1050 · Final project · Fall 2026</p>
+      <h1>Teaching the right rhythm for rescue breaths</h1>
+      <p class="lead">A bag-valve-mask (BVM) is the hand-squeezed bag that EMTs and paramedics use to breathe for a patient. Our trainer measures every squeeze and tells the rescuer, in real time, whether the breaths are too fast, too slow or too forceful.</p>
+      <a class="pill-link" href="demo.html">See the demo</a>
+      <a class="pill-link light" href="https://github.com/ComputerFun1/bvm-ventilation-trainer">View the code</a>
+    </div>
+    <!-- Hero photo. To change it, upload a new photo to media/ and edit the file name. -->
+    <img src="media/wired-system.jpg" alt="The Raspberry Pi Pico W on its breadboard kit, wired to the pressure sensor and screen.">
+  </section>
+
+  <!-- ===== The two bullets the rubric asks for ===== -->
+  <section class="card">
+    <h2>Project at a glance</h2>
+    <ul class="bullets">
+      <li><b>Goal:</b> build a training device that measures each breath given with a bag-valve-mask and coaches the rescuer, in real time, to match the 2025 American Heart Association targets: about 1 breath every 6 seconds for an adult, each squeeze about 1 second long, without too much pressure.</li>
+      <!-- EDIT this bullet after your hardware demo so it says exactly what worked. -->
+      <li><b>What we achieved:</b> a complete Python (MicroPython) program for the Raspberry Pi Pico W that detects breaths from a BME280 pressure sensor, judges rate, squeeze time and pressure in adult, child and newborn modes, and gives feedback on an OLED screen, LEDs and a buzzer. It passes 37 automated tests on simulated breathing, and the electronics are wired on the breadboard. Results with the real bag are on the <a href="demo.html">Final demo</a> page.</li>
+    </ul>
+
+    <div class="stats">
+      <div class="stat"><span class="big">10/min</span><span class="small">adult breath target</span></div>
+      <div class="stat"><span class="big">100&times;/s</span><span class="small">pressure readings</span></div>
+      <div class="stat"><span class="big">3</span><span class="small">modes: adult, child, newborn</span></div>
+      <div class="stat"><span class="big">37</span><span class="small">automated tests passing</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Why it matters</h2>
+    <p>Giving breaths with a bag looks simple, but it is easy to do too much. In a study of real cardiac arrest calls, EMS rescuers consistently gave breaths too fast. In the same paper, animal experiments showed that breathing that fast lowered blood flow to the heart and reduced survival (Aufderheide et al., <i>Circulation</i>, 2004). Squeezing too hard is a problem too: extra pressure can push air into the stomach instead of the lungs.</p>
+    <p>CPR training manikins often give feedback on chest compressions, but feedback on the <i>breaths</i> is much less common. Our trainer focuses on exactly that.</p>
+  </section>
+
+  <section class="card">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step">
+        <span class="num">1</span>
+        <h3>Sense</h3>
+        <p>A pressure sensor in a sealed chamber is connected by a tube to the airway, between the bag's valve and the lung. It reads the pressure 100 times a second.</p>
+      </div>
+      <div class="step">
+        <span class="num">2</span>
+        <h3>Think</h3>
+        <p>Python code on the Pico finds each breath in the pressure signal and measures its rate, how long the squeeze lasted, and its peak pressure.</p>
+      </div>
+      <div class="step">
+        <span class="num">3</span>
+        <h3>Coach</h3>
+        <p>The screen shows the breathing rate and one clear message such as <b>GOOD</b>, <b>SLOW DOWN</b> or <b>LESS PRESSURE</b>. A bar and a beep show when the next breath is due.</p>
+      </div>
+    </div>
+    <figure>
+      <a class="zoom" href="docs/setup_overview.png"><img src="docs/setup_overview.png" alt="Diagram of the complete setup: bag, valves, mask, test lung, sensor tube, sensor chamber, screen, Pico kit and laptop."></a>
+      <figcaption>The planned complete setup (click to enlarge). Blue arrows show the air path; the light-blue line is the sensor tube. We use room air only. In our build the screen is connected with a ribbon cable and jumper wires instead of the STEMMA QT cables shown.</figcaption>
+    </figure>
+  </section>
+
+  <section class="card">
+    <h2>Team</h2>
+    <div class="team">
+      <div class="member">Prattay Bhattacharya</div>
+      <div class="member">Sahil Ganjyal</div>
+      <div class="member">Adonias Tadesse</div>
+    </div>
+  </section>
+
+  <div class="note warn"><b>Training use only.</b> This is a student project for practising on a manikin or test lung. It is not a medical device and must never be used on a real person.</div>
+
+</main>
+
+<footer>
+  <div class="inner">
+    ENGR 1050 final project, University of Pennsylvania, Fall 2026 · Prattay Bhattacharya, Sahil Ganjyal, Adonias Tadesse ·
+    <a href="https://github.com/ComputerFun1/bvm-ventilation-trainer">Source code on GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

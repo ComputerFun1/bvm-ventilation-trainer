@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Final demo · BVM Ventilation Trainer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="index.html">BVM <span>Ventilation Trainer</span></a>
+    <nav class="nav">
+      <a href="index.html">Overview</a>
+      <a href="components.html">Components</a>
+      <a class="active" href="demo.html">Final demo</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <p class="eyebrow">Page 3 of 3</p>
+  <h1>Final demo</h1>
+
+  <section class="card">
+    <h2>What the demo shows</h2>
+    <p>One team member plays the rescuer. With the mask sealed on the test lung, they squeeze the bag while the trainer watches the airway pressure. Each time a breath finishes, the screen updates the breathing rate and shows one coaching message. A bar fills up between breaths, and the buzzer beeps when the next breath is due. We deliberately make each common mistake to show that the trainer catches it.</p>
+
+    <table>
+      <tr><th>#</th><th>What the rescuer does</th><th>What the trainer should show</th></tr>
+      <tr><td>1</td><td>Plug in the Pico with the mask <b>off</b> the lung and hands off the bag.</td><td>"ZEROING", then "READY" (it learns the room's air pressure).</td></tr>
+      <tr><td>2</td><td>Adult mode: squeeze for about 1 second, once every 6 seconds.</td><td>Rate about <b>10</b>, message <b>GOOD</b>; LED1 flashes each breath; a beep when the next breath is due.</td></tr>
+      <tr><td>3</td><td>Speed up to a breath every 3 seconds (the most common real mistake).</td><td>Rate about <b>20</b>, message <b>SLOW DOWN</b>, warning LED on.</td></tr>
+      <tr><td>4</td><td>Squeeze very hard.</td><td><b>LESS PRESSURE</b> (peak pressure above 20 cmH₂O).</td></tr>
+      <tr><td>5</td><td>Give quick little squeezes.</td><td><b>SQUEEZE MORE</b> or <b>SQUEEZE SLOWER</b>.</td></tr>
+      <tr><td>6</td><td>Stop squeezing for 10 seconds.</td><td><b>BREATHE NOW</b>.</td></tr>
+      <tr><td>7</td><td>Press K2, then K1.</td><td>The session summary (breaths, % at the right rate, % at a safe pressure), then CHILD mode (target 25/min).</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Demo video</h2>
+
+    <!-- HOW TO ADD THE VIDEO (pick one):
+         A) Phone video under ~1 minute (25 MB): upload it to media/ as final-demo.mp4,
+            then DELETE the <div class="placeholder"> ... </div> block below and
+            REMOVE the <!- - and - -> marks around the <video> line.
+         B) Longer video: upload to YouTube as "Unlisted", click Share -> Embed, and paste
+            the <iframe ...></iframe> code in place of the placeholder block. -->
+
+    <div class="placeholder"><b>Demo video coming soon</b>Upload <code>media/final-demo.mp4</code> and follow the instructions in this page's code (search for "HOW TO ADD THE VIDEO").</div>
+
+    <!-- <video src="media/final-demo.mp4" controls width="100%"></video> -->
+
+    <div class="grid-2" style="margin-top:16px">
+      <figure>
+        <object data="media/demo-photo-1.jpg" type="image/jpeg">
+          <div class="placeholder"><b>Photo coming soon</b>The full setup during the demo.<br>Save as <code>media/demo-photo-1.jpg</code></div>
+        </object>
+        <figcaption>The full setup: bag, mask on the test lung, sensor chamber and trainer.</figcaption>
+      </figure>
+      <figure>
+        <object data="media/demo-photo-2.jpg" type="image/jpeg">
+          <div class="placeholder"><b>Photo coming soon</b>Close-up of the screen showing a coaching message.<br>Save as <code>media/demo-photo-2.jpg</code></div>
+        </object>
+        <figcaption>Close-up of the screen during the demo.</figcaption>
+      </figure>
+    </div>
+    <p style="font-size:14px;color:var(--muted)">Before uploading, check that no faces, name tags or laptop screens with personal information are visible: this site is public.</p>
+  </section>
+
+  <section class="card">
+    <h2>Results</h2>
+    <!-- EDIT: after the demo, replace each "to fill in" with what really happened.
+         Write what you SAW, even if it was not what you expected. -->
+    <table>
+      <tr><th>Test</th><th>Expected</th><th>What we observed</th></tr>
+      <tr><td>Breaths counted correctly</td><td>Every squeeze counted once</td><td class="todo">to fill in</td></tr>
+      <tr><td>Rate at 1 breath every 6 s</td><td>about 10/min, GOOD</td><td class="todo">to fill in</td></tr>
+      <tr><td>Rate at 1 breath every 3 s</td><td>about 20/min, SLOW DOWN</td><td class="todo">to fill in</td></tr>
+      <tr><td>Hard squeeze</td><td>LESS PRESSURE</td><td class="todo">to fill in</td></tr>
+      <tr><td>10-second pause</td><td>BREATHE NOW</td><td class="todo">to fill in</td></tr>
+      <tr><td>Pressure vs a water manometer</td><td>within about 2 cmH₂O</td><td class="todo">to fill in</td></tr>
+    </table>
+
+    <h3>Where we are</h3>
+    <!-- EDIT: keep this honest. The rubric does not take points off for partial success,
+         as long as it is documented here. -->
+    <div class="note status">
+      <ul style="margin:0;padding-left:20px">
+        <li><b>Done:</b> all of the software (breath detection, coaching, screen, buttons, buzzer, LEDs) and 37 automated tests on simulated breathing, all passing.</li>
+        <li><b>Done:</b> the Pico, BME280 sensor, OLED screen and kit buttons wired on the breadboard.</li>
+        <li><b>In progress:</b> building the sealed sensor chamber, connecting it to the airway, and recording the demo with the real bag.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>The main loop</h2>
+    <p>This is the heart of <code>main.py</code>, which runs 100 times a second. It reads the pressure, lets the detector decide whether a breath just finished, then has the coach judge it and flash the LEDs:</p>
+    <pre><code># main.py (inside run(), runs every 10 ms)
+# ---- 1+2: sensors and breath detection
+p_airway = airway.read()
+was_active = airway_det.active
+pulse = airway_det.update(now, p_airway)
+if airway_det.active and not was_active:
+    coach.on_airway_breath_start(now)
+
+p_bag = 0.0
+if bag_det is not None:
+    p_bag = bag.read()
+    bag_was = bag_det.active
+    bag_det.update(now, p_bag)
+    if bag_det.active and not bag_was:
+        coach.on_bag_squeeze_start(now)
+
+# ---- 3: coaching
+if pulse is not None:
+    rep = coach.on_breath(pulse)
+    metronome_fired = False
+    leds[0].pulse(now, 200)
+    leds[2].pulse(now, 200)
+        ...</code></pre>
+  </section>
+
+  <section class="card">
+    <h2>Limitations and next steps</h2>
+    <ul>
+      <li><b>Pressure is not volume.</b> The guidelines ask for "enough air to make the chest rise", but our trainer measures pressure, not how much air went in. A stiff lung gives a higher pressure for the same breath. Adding a flow sensor and adding up the flow over each breath would measure the volume.</li>
+      <li><b>Teaching thresholds.</b> Our "good" bands and pressure limits are reasonable teaching values, not clinical rules. The newborn mode's pressure limits are placeholders to be set from a neonatal resuscitation protocol.</li>
+      <li><b>Hardware.</b> Our taped OLED connection works but can come loose. Soldered pins or STEMMA QT cables would be more reliable.</li>
+      <li><b>CPR 30:2.</b> The trainer is built for continuous rescue breathing. A mode for the two breaths given between sets of 30 compressions would be a natural next step.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>References and credits</h2>
+    <ul>
+      <li>American Heart Association, 2025 Guidelines for CPR and ECC: <a href="https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-basic-life-support">Part 7, Adult Basic Life Support</a> and <a href="https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/pediatric-basic-life-support">Part 6, Pediatric Basic Life Support</a>.</li>
+      <li>American Heart Association, <a href="https://newsroom.heart.org/news/updated-cpr-guidelines-released-for-pediatric-and-neonatal-emergency-care-and-resuscitation">2025 pediatric and neonatal guideline update</a>.</li>
+      <li>Aufderheide TP et al. "Hyperventilation-induced hypotension during cardiopulmonary resuscitation." <i>Circulation</i> 2004;109:1960–1965.</li>
+      <li>Bosch Sensortec, BME280 datasheet (register map and pressure compensation formulas).</li>
+      <li>Website layout based on the ENGR 1050 project template.</li>
+      <li>Photos: taken by our team. Code and diagrams were made with help from an AI assistant (Claude); our team reviewed them and is responsible for every result reported here.</li>
+    </ul>
+  </section>
+
+  <div class="note warn"><b>Training use only.</b> Not a medical device. Never use on a real person.</div>
+
+</main>
+
+<footer>
+  <div class="inner">
+    ENGR 1050 final project, University of Pennsylvania, Fall 2026 · Prattay Bhattacharya, Sahil Ganjyal, Adonias Tadesse ·
+    <a href="https://github.com/ComputerFun1/bvm-ventilation-trainer">Source code on GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

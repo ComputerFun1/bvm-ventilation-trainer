@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Components · BVM Ventilation Trainer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="index.html">BVM <span>Ventilation Trainer</span></a>
+    <nav class="nav">
+      <a href="index.html">Overview</a>
+      <a class="active" href="components.html">Components</a>
+      <a href="demo.html">Final demo</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <p class="eyebrow">Page 2 of 3</p>
+  <h1>Components</h1>
+  <p>Our trainer has five parts: the controller, the pressure sensor, the screen, the medical equipment, and the Python code that ties them together. For each one we describe what it does, how we connected it, and how we checked that it works.</p>
+
+  <!-- HOW TO ADD YOUR PHOTOS
+       Each "Photo coming soon" box is an <object> that shows the photo automatically
+       once a file with that exact name is in the media/ folder. Just upload it; no edits needed.
+       Names are case-sensitive: use lower-case .jpg exactly as written. -->
+
+  <!-- ================= 1. Pico W + kit ================= -->
+  <section class="card" id="pico">
+    <div class="component-head"><h2>1. Raspberry Pi Pico W on a breadboard kit</h2><span class="tag done">Wired</span></div>
+    <p>The Pico W is a small, cheap microcontroller that runs MicroPython, a version of Python made for small boards. It reads the sensor, runs our breath-detection code 100 times a second, and drives the screen. We mounted it on a 52Pi Pico Breadboard Kit, which adds a breadboard plus the four buttons, LEDs and buzzer we use as the trainer's controls.</p>
+    <dl class="facts">
+      <dt>Powered by</dt><dd>The laptop's USB cable (no battery). The same cable carries live data to Thonny.</dd>
+      <dt>Buttons</dt><dd>K1 → GP15 change mode · K2 → GP14 session summary · K3 → GP13 new session · K4 → GP12 re-zero the sensor</dd>
+      <dt>Outputs</dt><dd>Buzzer → GP16 (beeps when the next breath is due) · LED1 → GP17 (flashes each breath) · LED2 → GP18 (on during a warning)</dd>
+      <dt>How we test it</dt><dd>Our <code>hardware_check.py</code> script blinks each LED, beeps the buzzer and reports each button press.</dd>
+    </dl>
+    <div class="grid-2">
+      <figure>
+        <img src="media/pico-kit.jpg" alt="The Pico W mounted on the 52Pi breadboard kit before wiring.">
+        <figcaption>The Pico W on the kit before wiring: buttons K1 to K4 along the bottom edge, LEDs to their right.</figcaption>
+      </figure>
+      <figure>
+        <object data="media/test-buttons-leds.jpg" type="image/jpeg">
+          <div class="placeholder"><b>Photo coming soon</b>LEDs lit during the hardware check.<br>Save as <code>media/test-buttons-leds.jpg</code></div>
+        </object>
+        <figcaption>Working test: hardware check blinking the LEDs and reading the buttons.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================= 2. BME280 ================= -->
+  <section class="card" id="sensor">
+    <div class="component-head"><h2>2. BME280 pressure sensor</h2><span class="tag done">Wired</span></div>
+    <p>The Adafruit BME280 measures air pressure very precisely. It measures <i>absolute</i> pressure (about 1013 hPa in a normal room), so at start-up our code averages about one second of room-air readings and calls that "zero". Every reading after that is the pressure <i>above</i> the room, in cmH₂O, the unit used for breathing pressures. A typical breath is only about 2% above room pressure, and the sensor's noise is far smaller than that.</p>
+    <dl class="facts">
+      <dt>Connection</dt><dd>I2C bus: SDI (data) → GP4, SCK (clock) → GP5, VIN → 3.3 V, GND → ground. On this board "SCK" and "SDI" are the I2C clock and data pins.</dd>
+      <dt>Placement</dt><dd>Inside a small sealed chamber connected by tubing to the airway (see part 4). On the open bench it would only measure the room.</dd>
+      <dt>Speed</dt><dd>100 readings per second, fast enough to see the shape of each breath.</dd>
+      <dt>How we test it</dt><dd>Our driver's pressure maths reproduces the worked example in the Bosch datasheet. On the hardware, blowing gently into the tube must make the reading rise, and pinching the tube must hold it steady (which shows the chamber is airtight).</dd>
+    </dl>
+    <div class="grid-3">
+      <figure>
+        <img src="media/bme280-sensor.jpg" style="object-position: top" alt="The Adafruit BME280 breakout board with its header pins.">
+        <figcaption>The BME280 board with its pin header.</figcaption>
+      </figure>
+      <figure>
+        <img src="media/wired-breadboard-top.jpg" alt="The BME280 plugged into the breadboard with jumper wires to the Pico.">
+        <figcaption>Wired on the breadboard, sharing the I2C wires with the screen.</figcaption>
+      </figure>
+      <figure>
+        <object data="media/test-pressure.jpg" type="image/jpeg">
+          <div class="placeholder"><b>Photo coming soon</b>Thonny's Plotter: the pressure line jumps when someone blows into the tube.<br>Save as <code>media/test-pressure.jpg</code></div>
+        </object>
+        <figcaption>Working test: live pressure in Thonny's Plotter.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================= 3. OLED ================= -->
+  <section class="card" id="screen">
+    <div class="component-head"><h2>3. OLED screen</h2><span class="tag done">Wired</span></div>
+    <p>A 0.96-inch, 128 × 64-pixel Adafruit OLED (SSD1306 chip) shows the trainee the live breathing rate in large digits, the peak pressure, the PEEP (the pressure left in the lung between breaths), the squeeze time, one coaching message, and a bar that fills up until the next breath is due. It shares the same two I2C wires as the sensor.</p>
+    <p>We did not have soldering tools or the plug-in STEMMA QT cables. So we pushed the header pins through the screen's holes, fitted an 8-wire ribbon cable onto them and taped it in place, then jumpered the ribbon's Data, Clk, Vin and GND wires to the right breadboard rows.</p>
+    <div class="grid-3">
+      <figure>
+        <img src="media/oled-display.jpg" alt="The OLED screen board on a desk next to its loose header pins.">
+        <figcaption>The OLED board before wiring.</figcaption>
+      </figure>
+      <figure>
+        <img src="media/oled-ribbon-wiring.jpg" alt="The OLED connected through a taped ribbon cable.">
+        <figcaption>Our solder-free fix: a taped ribbon cable.</figcaption>
+      </figure>
+      <figure>
+        <object data="media/test-oled.jpg" type="image/jpeg">
+          <div class="placeholder"><b>Photo coming soon</b>The screen showing the trainer display (rate, PIP, message).<br>Save as <code>media/test-oled.jpg</code></div>
+        </object>
+        <figcaption>Working test: the trainer's live screen.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================= 4. Medical equipment ================= -->
+  <section class="card" id="bvm">
+    <div class="component-head"><h2>4. Bag-valve-mask, tubing and test lung</h2><span class="tag pending">Assembling</span></div>
+    <p>The self-inflating bag is what the trainee squeezes. Each squeeze pushes air through the one-way <b>patient valve</b>, through the <b>mask</b> and into a <b>test lung</b>. When the trainee lets go, the bag refills with room air through its inlet valve, and the lung empties out through the patient valve's exhalation port. A <b>PEEP valve</b> on that port can keep a little pressure in the lung between breaths.</p>
+    <p>To feel the airway pressure, we reuse the kit's clear oxygen tubing as a sensor line. One end connects between the patient valve and the lung (at the valve's pressure port, or inside a balloon test lung). The other end goes into the sealed chamber with the BME280. Both holes in the chamber are sealed with hot glue.</p>
+    <div class="note"><b>Room air only.</b> We have no oxygen tank, so the oxygen nipple and the 2000 mL reservoir bag are not used. A self-inflating bag works normally on room air, and our trainer only measures pressure and timing, which are the same with or without oxygen.</div>
+    <div class="grid-2">
+      <figure>
+        <img src="media/bvm-bag-and-tubing.jpg" alt="The self-inflating bag with its reservoir bag and a coil of clear tubing.">
+        <figcaption>The self-inflating bag (top). The reservoir bag (bottom) stays off because we have no oxygen.</figcaption>
+      </figure>
+      <figure>
+        <img src="media/bvm-mask-and-tubing.jpg" alt="Clear oxygen tubing and the face mask, still in their packaging.">
+        <figcaption>The tubing we reuse as the sensor line, and the face mask.</figcaption>
+      </figure>
+    </div>
+    <figure>
+      <a class="zoom" href="docs/airway_connection.png"><img src="docs/airway_connection.png" alt="Diagram of two ways to connect the sensor tube to the airway, and how to build the sealed sensor chamber."></a>
+      <figcaption>How the sensor tube joins the airway (options A and B) and how the sealed sensor chamber is built (click to enlarge).</figcaption>
+    </figure>
+    <figure>
+      <object data="media/sensor-chamber.jpg" type="image/jpeg">
+        <div class="placeholder"><b>Photo coming soon</b>The finished sensor chamber with the tube connected to the airway.<br>Save as <code>media/sensor-chamber.jpg</code></div>
+      </object>
+      <figcaption>The assembled sensor chamber and airway connection.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ================= 5. Code ================= -->
+  <section class="card" id="code">
+    <div class="component-head"><h2>5. The Python code</h2><span class="tag done">37 tests passing</span></div>
+    <p>The trainer runs on MicroPython. The code is split so that the "thinking" parts have no hardware code at all, which means we can test them on a laptop with simulated breaths:</p>
+    <table>
+      <tr><th>File</th><th>What it does</th></tr>
+      <tr><td><code>breath_detector.py</code></td><td>Finds each breath in the pressure signal.</td></tr>
+      <tr><td><code>coach.py</code></td><td>Judges each breath against the targets and keeps a session score.</td></tr>
+      <tr><td><code>sensors.py</code></td><td>Our BME280 driver: raw readings → cmH₂O, plus zeroing to room air.</td></tr>
+      <tr><td><code>display.py</code></td><td>Our OLED driver and the screen layout.</td></tr>
+      <tr><td><code>main.py</code></td><td>The loop that ties it together; also buttons, buzzer and LEDs.</td></tr>
+      <tr><td><code>config.py</code></td><td>Every pin and target in one place.</td></tr>
+    </table>
+
+    <h3>Finding a breath</h3>
+    <p>The code smooths the pressure signal, then watches for it to rise clearly above the resting level (3 cmH₂O). The resting level is the lowest point of the pause before the breath, which is also the PEEP. The breath ends once the pressure has fallen most of the way back. Using two different levels, one to start a breath and a lower one to end it, stops sensor noise from counting one breath twice.</p>
+    <figure>
+      <a class="zoom" href="docs/breath_detection.png"><img src="docs/breath_detection.png" alt="Graph of simulated airway pressure with each detected breath's start and peak marked."></a>
+      <figcaption>Simulated test data: each circle is where the code found a breath starting, each triangle its peak. The last two breaths come too fast, so the trainer says SLOW DOWN.</figcaption>
+    </figure>
+    <pre><code># breath_detector.py (inside class PulseDetector)
+def update(self, t_ms, pressure):
+    # 1. Smooth the signal (exponential moving average). This removes
+    #    most sensor noise but still follows a 1-second squeeze easily.
+    if self.filtered is None:
+        self.filtered = pressure
+        self.floor = pressure
+        self.onset_ms = t_ms
+    else:
+        self.filtered += self.filter_alpha * (pressure - self.filtered)
+    p = self.filtered
+
+    if not self.active:
+        # 2. Follow the floor: straight down at once, and up only very
+        #    slowly (so long-term sensor drift cannot cause false breaths).
+        if p &lt; self.floor:
+            self.floor = p
+        else:
+            self.floor += self.drift_alpha * (p - self.floor)
+
+        # Remember the last moment the pressure was still "at rest", so
+        # the breath's true onset is known once it is confirmed.
+        if p - self.floor &lt; ONSET_RISE:
+            self.onset_ms = t_ms
+
+        # 3. Start of a pulse? (clearly above the floor)
+        if p - self.floor &gt; self.start_rise:
+            self.active = True
+            self.start_floor = self.floor
+            self.peak = p
+            self.peak_ms = t_ms
+        return None
+
+    # 4. Inside a pulse: remember the peak and when it happened.
+    if p &gt; self.peak:
+        self.peak = p
+        self.peak_ms = t_ms
+
+    rise = self.peak - self.start_floor
+
+    # A squeeze held for many seconds is not a normal breath; drop it
+    # and start again from the current level.
+    if t_ms - self.onset_ms &gt; self.max_ms:
+        self.active = False
+        self.held = True
+        self.floor = p
+        self.onset_ms = t_ms
+        return None
+
+    # 5. End of a pulse? (fallen most of the way back down)
+    end_level = self.start_floor + max(self.end_rise, END_FRACTION * rise)
+    if p &lt; end_level:
+        self.active = False
+        self.floor = p          # the new pause starts here
+        if t_ms - self.onset_ms &lt; self.min_ms:
+            self.onset_ms = t_ms
+            return None         # too short: a knock, not a breath
+        interval = None
+        if self.last_onset_ms is not None:
+            interval = self.onset_ms - self.last_onset_ms
+        pulse = Pulse(self.onset_ms, self.peak_ms, t_ms, self.peak, rise,
+                      self.start_floor, interval)
+        self.last_onset_ms = self.onset_ms
+        self.onset_ms = t_ms
+        return pulse
+    return None</code></pre>
+
+    <h3>Choosing the message</h3>
+    <p>Each breath gets exactly one message, chosen by how important it is. Too much pressure and breathing too fast come first, because those are the mistakes linked to harm.</p>
+    <pre><code># coach.py (inside Coach.on_breath)
+rate = None
+rate_ok = None
+if self.intervals:
+    rate = 60000.0 / (sum(self.intervals) / len(self.intervals))
+    rate_ok = m["rate_low"] &lt;= rate &lt;= m["rate_high"]
+
+ti = pulse.duration_s
+ti_ok = m["ti_min"] &lt;= ti &lt;= m["ti_max"]
+too_high = pulse.peak &gt; m["pip_max"]
+too_weak = pulse.rise &lt; m["pip_min"]
+pressure_ok = not too_high and not too_weak
+
+# Pick the single most important thing to tell the trainee.
+if too_high:
+    msg = TOO_MUCH_PRESSURE
+elif rate is not None and rate &gt; m["rate_high"]:
+    msg = TOO_FAST
+elif too_weak:
+    msg = WEAK
+elif rate is not None and rate &lt; m["rate_low"]:
+    msg = TOO_SLOW
+elif ti &lt; m["ti_min"]:
+    msg = SQUEEZE_TOO_QUICK
+elif ti &gt; m["ti_max"]:
+    msg = SQUEEZE_TOO_LONG
+else:
+    msg = GOOD</code></pre>
+
+    <h3>Targets (from the 2025 AHA guidelines)</h3>
+    <table>
+      <tr><th>Mode</th><th>Rate target</th><th>"Good" band</th><th>Squeeze time</th><th>Pressure warning</th></tr>
+      <tr><td>Adult</td><td>10/min (1 every 6 s)</td><td>9–11/min</td><td>0.7–1.5 s</td><td>above 20 cmH₂O</td></tr>
+      <tr><td>Child</td><td>25/min</td><td>20–30/min</td><td>0.5–1.2 s</td><td>above 20 cmH₂O</td></tr>
+      <tr><td>Newborn</td><td>40/min</td><td>30–60/min</td><td>0.3–1.0 s</td><td>above 30 cmH₂O (placeholder)</td></tr>
+    </table>
+    <p style="font-size:14px;color:var(--muted)">The "good" bands, squeeze times and pressure limits are teaching thresholds that we chose; the guidelines give the target rates. All of them can be changed in <code>config.py</code>.</p>
+
+    <h3>Automated tests</h3>
+    <p>37 tests run the real code on simulated breathing and a simulated BME280. They cover correct rates, too fast, too slow, weak breaths, too much pressure, a PEEP valve, sensor drift and noise, a loose wire, every button, and a mask leak. All 37 pass:</p>
+<pre><code>$ python3 -m unittest discover tests
+.....................................
+----------------------------------------------------------------------
+Ran 37 tests
+
+OK</code></pre>
+    <p><a class="pill-link" href="https://github.com/ComputerFun1/bvm-ventilation-trainer">All the code is on GitHub</a></p>
+  </section>
+
+  <section class="card">
+    <h2>How it is wired</h2>
+    <div class="grid-2">
+      <figure>
+        <a class="zoom" href="docs/wiring.png"><img src="docs/wiring.png" alt="Wiring diagram from the BME280, OLED, buttons, buzzer and LEDs to the Pico pins."></a>
+        <figcaption>Every connection to the Pico. The sensor and screen share one I2C bus (click to enlarge).</figcaption>
+      </figure>
+      <figure>
+        <a class="zoom" href="docs/breadboard.png"><img src="docs/breadboard.png" alt="Breadboard layout showing which rows and holes each wire uses."></a>
+        <figcaption>Our breadboard plan, row by row (click to enlarge).</figcaption>
+      </figure>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="inner">
+    ENGR 1050 final project, University of Pennsylvania, Fall 2026 · Prattay Bhattacharya, Sahil Ganjyal, Adonias Tadesse · Training use only, not a medical device.
+  </div>
+</footer>
+
+</body>
+</html>
